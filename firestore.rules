@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation Blueprints
+    function isValidStudent(data) {
+      return data.keys().hasAll(['name', 'rollNo', 'year', 'semester', 'division']) 
+        && data.keys().size() == 5
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.rollNo is string && data.rollNo.size() > 0 && data.rollNo.size() <= 64
+        && data.year is int && data.year >= 1 && data.year <= 5
+        && data.semester is int && data.semester >= 1 && data.semester <= 10
+        && data.division is string && data.division.size() > 0 && data.division.size() <= 32;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll(['name', 'semester'])
+        && data.keys().size() == 2
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 256
+        && data.semester is int && data.semester >= 1 && data.semester <= 10;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['studentId', 'subjectId', 'semester', 'division', 'date', 'period', 'status', 'facultyName'])
+        && data.keys().size() == 8
+        && data.studentId is string && data.studentId.size() > 0 && data.studentId.size() <= 128
+        && data.subjectId is string && data.subjectId.size() > 0 && data.subjectId.size() <= 128
+        && data.semester is int && data.semester >= 1 && data.semester <= 10
+        && data.division is string && data.division.size() > 0 && data.division.size() <= 32
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.period is int && data.period >= 1 && data.period <= 24
+        && data.status in ['P', 'A']
+        && data.facultyName is string && data.facultyName.size() > 0 && data.facultyName.size() <= 200;
+    }
+
+    function isAdmin() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Collection Rules
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isSignedIn() && isValidId(studentId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(studentId) && isValidStudent(incoming());
+      allow update: if isAdmin() && isValidId(studentId) && isValidStudent(incoming());
+      allow delete: if isAdmin() && isValidId(studentId);
+    }
+
+    match /subjects/{subjectId} {
+      allow get: if isSignedIn() && isValidId(subjectId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(subjectId) && isValidSubject(incoming());
+      allow update: if isSignedIn() && isValidId(subjectId) && isValidSubject(incoming());
+      allow delete: if isSignedIn() && isValidId(subjectId);
+    }
+
+    match /attendance/{attendanceId} {
+      allow get: if isSignedIn() && isValidId(attendanceId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(attendanceId) && isValidAttendance(incoming());
+      allow update: if isSignedIn() && isValidId(attendanceId) && isValidAttendance(incoming());
+      allow delete: if isSignedIn() && isValidId(attendanceId);
+    }
+  }
+}

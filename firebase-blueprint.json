@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents a user with a specific role.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "faculty"] }
+      },
+      "required": ["email", "role"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Represents a BCA student in the college.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the student." },
+        "rollNo": { "type": "string", "description": "Unique roll number of the student." },
+        "year": { "type": "integer", "description": "Academic year (1, 2, or 3)." },
+        "semester": { "type": "integer", "description": "Academic semester (1 to 6)." },
+        "division": { "type": "string", "description": "Class division (A1, A2, etc.)." }
+      },
+      "required": ["name", "rollNo", "year", "semester", "division"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Represents an academic subject.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the subject." },
+        "semester": { "type": "integer", "description": "Semester the subject belongs to." }
+      },
+      "required": ["name", "semester"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Represents a single attendance record for a student in a specific lecture.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "description": "Reference to the student ID." },
+        "subjectId": { "type": "string", "description": "Reference to the subject ID." },
+        "semester": { "type": "integer", "description": "Academic semester (1 to 6)." },
+        "division": { "type": "string", "description": "Class division (A1, A2, etc.)." },
+        "date": { "type": "string", "description": "Date of attendance (ISO format yyyy-mm-dd)." },
+        "period": { "type": "integer", "description": "Lecture period number." },
+        "status": { "type": "string", "description": "Attendance status: P (Present) or A (Absent).", "enum": ["P", "A"] },
+        "facultyName": { "type": "string", "description": "Name of the faculty who took the class." }
+      },
+      "required": ["studentId", "subjectId", "semester", "division", "date", "period", "status", "facultyName"]
+    }
+  },
+  "firestore": {
+    "students": {
+      "schema": "Student",
+      "description": "Collection of all students."
+    },
+    "subjects": {
+      "schema": "Subject",
+      "description": "Collection of all academic subjects."
+    },
+    "attendance": {
+      "schema": "Attendance",
+      "description": "Collection of attendance records."
+    },
+    "users": {
+      "schema": "User",
+      "description": "Collection of user profiles."
+    }
+  }
+}
